@@ -12,6 +12,17 @@ const { t } = I18N;
 // Each unlock gets a fresh qpdf instance so no state carries over between files.
 // Results: { ok: true, bytes } or { ok: false, reason: 'password' | 'bad' | 'too-big' }.
 async function unlockPdf(bytes, password) {
+  const result = await runQpdf(bytes, password);
+  // A PDF that only restricts printing or copying opens without a password and rejects
+  // any password you give it, so if one was typed (for the other files), try without.
+  if (!result.ok && result.reason === 'password' && password) {
+    const open = await runQpdf(bytes, '');
+    if (open.ok) return open;
+  }
+  return result;
+}
+
+async function runQpdf(bytes, password) {
   // This qpdf build ignores the printErr option and writes errors with console.error,
   // which it binds when an instance is created. Capture it for the life of this instance
   // so we can tell a wrong password apart from a damaged file.
