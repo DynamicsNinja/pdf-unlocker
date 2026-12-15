@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en" data-title-en="How it works: Unlock PDFs" data-title-hr="Kako radi: Otključaj PDF">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How it works: Unlock PDFs</title>
+<meta name="description" content="How Unlock PDFs removes PDF passwords in your browser without uploading your files, and how you can check it yourself.">
+<link rel="canonical" href="https://unlockpdf.ficdev.xyz/how-it-works.html">
+<meta name="theme-color" content="#1C2560">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="stylesheet" href="/pages.css">
+</head>
+<body>
+<header class="band">
+  <nav aria-label="Site">
+    <a class="home" href="/"><img src="/favicon.svg" alt=""><span data-i18n="h1">Unlock PDFs</span></a>
+    <button type="button" class="lang-switch" data-lang-switch data-i18n="switchTo">Hrvatski</button>
+  </nav>
+</header>
+
+<main>
+<article data-lang="en">
+  <h1>How it works</h1>
+  <p class="lede">Your PDFs are unlocked inside your browser. They are never uploaded, and you can check that yourself.</p>
+
+  <h2>What happens when you unlock a PDF</h2>
+  <ol>
+    <li>You choose one or more PDFs. Your browser reads them from your device; nothing is sent anywhere.</li>
+    <li>The page runs <a href="https://qpdf.sourceforge.io/">qpdf</a>, a widely used open-source PDF tool, compiled to WebAssembly so it runs inside your browser. It opens each file with the password you typed and writes a copy without the encryption.</li>
+    <li>The unlocked copies are saved to your device: one PDF, or one ZIP file when there are several. When you close the page, everything it held in memory is gone.</li>
+  </ol>
+
+  <h2>Check it yourself</h2>
+  <ul>
+    <li><strong>Turn off your internet.</strong> Once the page has loaded, it keeps working offline. Disconnect, then unlock a PDF: it still works, because nothing needs to be sent.</li>
+    <li><strong>Watch the network.</strong> Open your browser’s developer tools, go to the Network tab and unlock a file. You’ll see the page load its own files and nothing else.</li>
+    <li><strong>Read the code.</strong> The <a href="https://github.com/DynamicsNinja/pdf-unlocker">source code is public</a>. The unlocking logic is a few hundred lines in <code>app.js</code>.</li>
+    <li><strong>The browser enforces it.</strong> The site sends a security policy (Content-Security-Policy) that only lets the page talk to this site, so it couldn’t send your files elsewhere even if someone changed it.</li>
+  </ul>
+
+  <h2>Questions</h2>
+  <h3>Can it unlock a PDF if I don’t know the password?</h3>
+  <p>No. If a PDF asks for a password when you open it, you need that password; this tool doesn’t guess or crack passwords. It removes the password so you don’t have to type it every time.</p>
+  <h3>My PDF opens fine but won’t let me print or copy text. Can it help?</h3>
+  <p>Yes. Leave the password empty and unlock it. Those restrictions are removed and you get a normal PDF.</p>
+  <h3>Is it safe for bank statements and other private documents?</h3>
+  <p>Yes. Your files and passwords stay on your device. The site has no accounts, no cookies, no analytics and no ads, and its server keeps no logs of visitors.</p>
+  <h3>Which PDFs work?</h3>
+  <p>Any PDF protected with the standard PDF password encryption, including the strongest kind (AES-256). PDFs locked by separate rights-management systems, which need special software or an online check to open, won’t work.</p>
+  <h3>Where are my unlocked files?</h3>
+  <p>In your downloads, named like the original with <code>_unlocked</code> added, or in <code>Unlocked PDFs.zip</code> when you unlock several at once. Your original files are not changed.</p>
+  <h3>Is there a size or file limit?</h3>
+  <p>No limit is set. Very large PDFs can run out of memory on phones; if that happens, try a computer.</p>
+  <h3>Is it free?</h3>
+  <p>Yes, with no sign-up. It’s a personal project by Ivan Ficko. Questions or problems: <a href="mailto:ivan.ficko@outlook.com">ivan.ficko@outlook.com</a>.</p>
+</article>
+
+<article data-lang="hr" hidden>
+  <h1>Kako radi</h1>
+  <p class="lede">PDF-ovi se otključavaju unutar vašeg preglednika. Nikad se ne šalju na poslužitelj, a to možete i sami provjeriti.</p>
+
+  <h2>Što se događa kad otključate PDF</h2>
+  <ol>
+    <li>Odaberete jedan ili više PDF-ova. Preglednik ih čita s vašeg uređaja i ništa ne šalje.</li>
+    <li>Stranica pokreće <a href="https://qpdf.sourceforge.io/">qpdf</a>, raširen alat otvorenog koda za PDF, preveden u WebAssembly kako bi radio u pregledniku. On otvara svaku datoteku lozinkom koju ste upisali i sprema kopiju bez šifriranja.</li>
+    <li>Otključane kopije spremaju se na vaš uređaj: jedan PDF ili jedna ZIP datoteka ako ih je više. Kad zatvorite stranicu, sve što je bilo u memoriji nestaje.</li>
+  </ol>
+
+  <h2>Provjerite sami</h2>
+  <ul>
+    <li><strong>Isključite internet.</strong> Kad se stranica učita, radi i bez veze. Isključite se i otključajte PDF: i dalje radi, jer se ništa ne mora slati.</li>
+    <li><strong>Pratite mrežni promet.</strong> Otvorite alate za razvojne programere u pregledniku, karticu Network, i otključajte datoteku. Vidjet ćete da stranica učitava samo vlastite datoteke.</li>
+    <li><strong>Pročitajte kod.</strong> <a href="https://github.com/DynamicsNinja/pdf-unlocker">Izvorni kod je javan</a>. Logika otključavanja je nekoliko stotina redaka u datoteci <code>app.js</code>.</li>
+    <li><strong>Preglednik to provodi.</strong> Stranica šalje sigurnosna pravila (Content-Security-Policy) koja dopuštaju komunikaciju samo s ovom stranicom, pa ne bi mogla poslati vaše datoteke drugdje ni kad bi je netko izmijenio.</li>
+  </ul>
+
+  <h2>Pitanja</h2>
+  <h3>Može li otključati PDF ako ne znam lozinku?</h3>
+  <p>Ne. Ako PDF pri otvaranju traži lozinku, trebate tu lozinku; alat ne pogađa i ne probija lozinke. Uklanja lozinku kako je ne biste morali upisivati svaki put.</p>
+  <h3>PDF se otvara, ali ne mogu ispisati ni kopirati tekst. Može li to pomoći?</h3>
+  <p>Da. Ostavite lozinku praznom i otključajte. Ograničenja se uklanjaju i dobivate običan PDF.</p>
+  <h3>Je li sigurno za bankovne izvode i druge privatne dokumente?</h3>
+  <p>Da. Datoteke i lozinke ostaju na vašem uređaju. Stranica nema korisničke račune, kolačiće, analitiku ni oglase, a poslužitelj ne bilježi posjetitelje.</p>
+  <h3>Koji PDF-ovi rade?</h3>
+  <p>Svaki PDF zaštićen standardnim PDF šifriranjem lozinkom, uključujući najjače (AES-256). PDF-ovi zaključani posebnim sustavima za upravljanje pravima, koji traže poseban program ili provjeru putem interneta, neće raditi.</p>
+  <h3>Gdje su otključane datoteke?</h3>
+  <p>U preuzimanjima, pod istim imenom s dodatkom <code>_unlocked</code>, ili u datoteci <code>Otkljucani PDF-ovi.zip</code> kad ih otključate više odjednom. Izvorne datoteke se ne mijenjaju.</p>
+  <h3>Postoji li ograničenje veličine ili broja datoteka?</h3>
+  <p>Nema postavljenog ograničenja. Vrlo velikim PDF-ovima na mobitelu može ponestati memorije; tada pokušajte na računalu.</p>
+  <h3>Je li besplatno?</h3>
+  <p>Da, bez registracije. Ovo je osobni projekt Ivana Ficka. Pitanja ili problemi: <a href="mailto:ivan.ficko@outlook.com">ivan.ficko@outlook.com</a>.</p>
+</article>
+</main>
+
+<footer>
+  <a href="/" data-i18n="h1">Unlock PDFs</a>
+  <a href="/how-it-works.html" aria-current="page" data-i18n="linkHow">How it works</a>
+  <a href="/privacy.html" data-i18n="linkPrivacy">Privacy</a>
+  <a href="/terms.html" data-i18n="linkTerms">Terms</a>
+  <a href="https://github.com/DynamicsNinja/pdf-unlocker" data-i18n="linkSource">Source code</a>
+</footer>
+<script src="/i18n.js"></script>
+</body>
+</html>
