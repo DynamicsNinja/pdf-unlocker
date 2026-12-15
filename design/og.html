@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<!-- Source for public/og-image.png (1200x630). Render this page at exactly 1200x630 and screenshot it. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face {
+    font-family: "Schibsted Grotesk";
+    font-weight: 400 900;
+    src: url(../public/fonts/schibsted-grotesk-latin-wght-normal.woff2) format("woff2");
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; }
+  body {
+    display: grid;
+    grid-template-columns: 640px 560px;
+    font-family: "Schibsted Grotesk", sans-serif;
+    color: #18202E;
+    -webkit-font-smoothing: antialiased;
+  }
+  .words {
+    background: #E8ECF1;
+    padding: 72px 64px 60px 72px;
+    display: flex;
+    flex-direction: column;
+  }
+  h1 { margin: 0; font-size: 104px; line-height: .95; font-weight: 700; letter-spacing: -0.045em; }
+  p { margin: 30px 0 0; font-size: 31px; line-height: 1.35; color: #4F5A6E; max-width: 20ch; }
+  .url { margin-top: auto; display: flex; align-items: center; gap: 14px; font-size: 25px; font-weight: 600; }
+  .url svg { width: 38px; height: 38px; }
+
+  .stage {
+    background-color: #1C2560;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='20'%3E%3Cpath d='M0 10 Q11 0 22 10 T44 10' fill='none' stroke='%23FFFFFF' stroke-opacity='.07' stroke-width='1'/%3E%3C/svg%3E");
+    display: grid;
+    place-items: center;
+  }
+  .sheet {
+    position: relative;
+    width: 360px;
+    aspect-ratio: 210 / 297;
+    background: #fff;
+    border-radius: 3px;
+    overflow: hidden;
+    box-shadow: 10px -10px 0 -1px #C9D0F2, 20px -20px 0 -2px #9DA8E0, 0 40px 70px -24px rgba(6,10,34,.7);
+    transform: translateY(24px);
+  }
+  .lines { position: absolute; inset: 11% 12% auto; display: grid; gap: 11px; }
+  .lines i { display: block; height: 8px; border-radius: 2px; background: #DCE1E8; }
+  .lines i:nth-child(1) { width: 45%; height: 12px; background: #C9D0DA; margin-bottom: 8px; }
+  .lines i:nth-child(3) { width: 92%; } .lines i:nth-child(4) { width: 80%; }
+  .lines i:nth-child(5) { width: 96%; } .lines i:nth-child(6) { width: 60%; }
+  .lines i:nth-child(7) { width: 88%; margin-top: 10px; } .lines i:nth-child(8) { width: 74%; }
+  /* The tint caught mid-wipe: the moment the PDF unlocks */
+  .tint {
+    position: absolute; inset: 0;
+    background-color: #E9ECFA;
+    background-image:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='10'%3E%3Cpath d='M0 5 Q5.5 0 11 5 T22 5' fill='none' stroke='%233346B8' stroke-opacity='.45' stroke-width='1'/%3E%3C/svg%3E"),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='10'%3E%3Cpath d='M0 5 Q5.5 10 11 5 T22 5' fill='none' stroke='%233346B8' stroke-opacity='.25' stroke-width='1'/%3E%3C/svg%3E");
+    background-position: 0 0, 0 5px;
+    clip-path: inset(0 0 76% 0);
+    box-shadow: 0 2px 0 #fff;
+  }
+  .card {
+    position: absolute; left: 10%; right: 10%; bottom: 9%;
+    padding: 18px 20px 20px;
+    background: #fff;
+    border-radius: 7px;
+    box-shadow: 0 1px 3px rgba(24,32,46,.14);
+  }
+  .card svg { width: 30px; height: 30px; color: #1E7A4C; }
+  .card b { display: block; margin-top: 8px; font-size: 21px; font-weight: 600; }
+  .card span { display: block; margin-top: 3px; font-size: 16px; color: #5A6578; }
+</style>
+</head>
+<body>
+  <div class="words">
+    <h1>Unlock PDFs</h1>
+    <p>Remove the password from your PDFs. They never leave your device.</p>
+    <div class="url">
+      <svg viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#1C2560"/><path d="M23 29V21.5a9 9 0 0 1 17.2-3.7" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><rect x="16" y="29" width="32" height="23" rx="4.5" fill="#fff"/><circle cx="32" cy="38.5" r="3.4" fill="#1C2560"/><rect x="30.4" y="39.5" width="3.2" height="6.5" rx="1.6" fill="#1C2560"/></svg>
+      unlockpdf.ficdev.xyz
+    </div>
+  </div>
+  <div class="stage">
+    <div class="sheet">
+      <span class="lines"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+      <span class="tint"></span>
+      <div class="card">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4.5" y="11" width="15" height="10" rx="2"/><path d="M8 11V7.5a4 4 0 0 1 7.6-1.8"/></svg>
+        <b>3 PDFs unlocked</b>
+        <span>Opens without a password.</span>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

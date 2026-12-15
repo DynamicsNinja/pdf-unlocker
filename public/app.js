@@ -44,9 +44,17 @@ async function unlockPdf(bytes, password) {
 (window.requestIdleCallback || setTimeout)(() => fetch('vendor/qpdf.wasm').catch(() => {}));
 
 // ---- State ----
-// Each item: { id, file, status: 'waiting' | 'working' | 'unlocked' | 'failed', note, url, name }
+// Each item: { id, file, status: 'waiting' | 'working' | 'unlocked' | 'failed', note, url, blob, name }
 let items = [];
 let nextId = 1;
+let busy = false;      // true while unlocking; the file list can't change mid-run
+let autoSaved = false; // whether the last run saved files without a tap
+
+// Touch screens have no drag and drop, and phones block several downloads in a row,
+// so they get "tap" wording and save many files through the share sheet instead.
+const isTouch = window.matchMedia('(pointer: coarse)').matches;
+const pick = isTouch ? 'tap' : 'click';
+const canShareFiles = (files) => typeof navigator.canShare === 'function' && navigator.canShare({ files });
 
 const formatSize = (b) => b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1048576).toFixed(1)} MB`;
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -54,6 +62,7 @@ const pending = () => items.filter((i) => i.status !== 'unlocked');
 const unlocked = () => items.filter((i) => i.status === 'unlocked');
 
 function addFiles(fileList) {
+  if (busy) return;
   clearMessage();
   const known = new Set(items.map((i) => `${i.file.name}|${i.file.size}|${i.file.lastModified}`));
   let skipped = 0;
@@ -70,6 +79,7 @@ function addFiles(fileList) {
 }
 
 function removeItem(id) {
+  if (busy) return;
   const item = items.find((i) => i.id === id);
   if (item?.url) URL.revokeObjectURL(item.url);
   items = items.filter((i) => i.id !== id);
@@ -85,35 +95,52 @@ function saveItem(item) {
   a.remove();
 }
 
+async function saveAll() {
+  const done = unlocked();
+  const files = done.map((i) => new File([i.blob], i.name, { type: 'application/pdf' }));
+  if (done.length > 1 && isTouch && canShareFiles(files)) {
+    try {
+      await navigator.share({ files });
+      return;
+    } catch (err) {
+      if (err?.name === 'AbortError') return; // the user closed the share sheet
+    }
+  }
+  done.forEach(saveItem);
+}
+
 // ---- Rendering ----
 function render() {
   const allDone = items.length > 0 && pending().length === 0;
   form.classList.toggle('done-state', allDone);
+  form.classList.toggle('busy', busy);
   sheet.classList.toggle('stacked', items.length > 1);
   controls.hidden = allDone;
   finish.hidden = !allDone;
 
   // Sheet label
   if (!items.length) {
-    title.textContent = 'Drop PDFs here';
-    sub.textContent = 'or click to choose files';
+    title.textContent = isTouch ? 'Choose PDFs' : 'Drop PDFs here';
+    sub.textContent = isTouch ? 'Tap here to pick files' : 'or click to choose files';
   } else if (allDone) {
     title.textContent = items.length === 1 ? items[0].name : `${plural(items.length, 'PDF', 'PDFs')} unlocked`;
-    sub.textContent = 'Downloaded. Opens without a password.';
+    sub.textContent = autoSaved ? 'Downloaded. Opens without a password.' : 'Ready to save. Opens without a password.';
   } else if (items.length === 1) {
     title.textContent = items[0].file.name;
-    sub.textContent = `${formatSize(items[0].file.size)}, click to add more files`;
+    sub.textContent = `${formatSize(items[0].file.size)}, ${pick} to add more files`;
   } else {
     const total = items.reduce((s, i) => s + i.file.size, 0);
     title.textContent = plural(items.length, 'PDF', 'PDFs');
-    sub.textContent = `${formatSize(total)} in total, click to add more files`;
+    sub.textContent = `${formatSize(total)} in total, ${pick} to add more files`;
   }
 
   // Main button
   const left = pending().length;
-  if (unlocked().length) submit.textContent = `Unlock ${plural(left, 'remaining PDF', 'remaining PDFs')}`;
+  if (busy) submit.textContent = 'Unlocking…';
+  else if (unlocked().length) submit.textContent = `Unlock ${plural(left, 'remaining PDF', 'remaining PDFs')}`;
   else submit.textContent = left > 1 ? `Unlock ${left} PDFs` : 'Unlock PDF';
-  $('downloadAll').textContent = items.length > 1 ? 'Download all' : 'Download again';
+  submit.disabled = busy;
+  $('downloadAll').textContent = items.length > 1 ? 'Download all' : (autoSaved ? 'Download again' : 'Download');
 
   // File list (only worth showing for more than one file, or when something needs attention)
   const showList = items.length > 1 || items.some((i) => i.status === 'failed');
@@ -139,13 +166,12 @@ function renderItem(item) {
   if (item.status === 'unlocked') {
     action.textContent = 'Download';
     action.addEventListener('click', () => saveItem(item));
-  } else if (item.status === 'working') {
-    action.style.visibility = 'hidden';
-    action.textContent = '×';
   } else {
     action.classList.add('remove');
     action.textContent = '×';
     action.setAttribute('aria-label', `Remove ${item.file.name}`);
+    action.disabled = busy;
+    if (item.status === 'working') action.style.visibility = 'hidden';
     action.addEventListener('click', () => removeItem(item.id));
   }
   li.append(name, status, action);
@@ -188,23 +214,21 @@ form.addEventListener('submit', async (e) => {
   if (!items.length) return showError('Choose at least one PDF first.', fileInput);
   if (!pw.value) { pw.setAttribute('aria-invalid', 'true'); return showError('Enter the password for these PDFs.', pw); }
 
-  submit.disabled = true;
-  submit.textContent = 'Unlocking…';
+  busy = true;
   let engineFailed = false;
 
   for (const item of todo) {
     item.status = 'working';
     item.note = 'Unlocking…';
     render();
-    submit.disabled = true;
-    submit.textContent = 'Unlocking…';
     try {
       const result = await unlockPdf(new Uint8Array(await item.file.arrayBuffer()), pw.value);
       if (result.ok) {
         item.status = 'unlocked';
         item.note = 'Unlocked';
         item.name = item.file.name.replace(/\.pdf$/i, '') + '_unlocked.pdf';
-        item.url = URL.createObjectURL(new Blob([result.bytes], { type: 'application/pdf' }));
+        item.blob = new Blob([result.bytes], { type: 'application/pdf' });
+        item.url = URL.createObjectURL(item.blob);
       } else {
         item.status = 'failed';
         item.note = result.wrongPassword ? 'Wrong password' : 'Couldn’t be read as a PDF';
@@ -216,9 +240,12 @@ form.addEventListener('submit', async (e) => {
     }
   }
 
-  submit.disabled = false;
+  busy = false;
   const justUnlocked = todo.filter((i) => i.status === 'unlocked');
-  justUnlocked.forEach(saveItem); // save straight to the device
+  // Save straight to the device. Phones only allow one download without a tap,
+  // so with several files there they wait for "Download all" (the share sheet).
+  autoSaved = justUnlocked.length > 0 && (!isTouch || justUnlocked.length === 1);
+  if (autoSaved) justUnlocked.forEach(saveItem);
   render();
 
   const failed = pending();
@@ -241,11 +268,12 @@ form.addEventListener('submit', async (e) => {
   }
 });
 
-$('downloadAll').addEventListener('click', () => unlocked().forEach(saveItem));
+$('downloadAll').addEventListener('click', saveAll);
 
 $('again').addEventListener('click', () => {
   items.forEach((i) => i.url && URL.revokeObjectURL(i.url));
   items = [];
+  autoSaved = false;
   form.reset();
   pw.type = 'password';
   $('reveal').textContent = 'Show';
