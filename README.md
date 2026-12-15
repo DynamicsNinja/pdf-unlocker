@@ -52,4 +52,5 @@ See [SECURITY.md](SECURITY.md) to report a problem privately.
 
 ## License
 
-MIT, see [LICENSE](LICENSE). Third-party components keep their own licenses (listed there).
+MIT, see [LICENSE](LICENSE). Third-party components keep their own licenses: see
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
