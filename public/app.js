@@ -48,13 +48,13 @@ async function unlockPdf(bytes, password) {
 let items = [];
 let nextId = 1;
 let busy = false;      // true while unlocking; the file list can't change mid-run
-let autoSaved = false; // whether the last run saved files without a tap
+let autoSaved = false; // whether the finished batch was saved without a tap
+let zipUrl = null;
 
-// Touch screens have no drag and drop, and phones block several downloads in a row,
-// so they get "tap" wording and save many files through the share sheet instead.
+// Touch screens have no drag and drop, so they get "tap" wording.
 const isTouch = window.matchMedia('(pointer: coarse)').matches;
 const pick = isTouch ? 'tap' : 'click';
-const canShareFiles = (files) => typeof navigator.canShare === 'function' && navigator.canShare({ files });
+const ZIP_NAME = 'Unlocked PDFs.zip';
 
 const formatSize = (b) => b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1048576).toFixed(1)} MB`;
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -83,31 +83,33 @@ function removeItem(id) {
   const item = items.find((i) => i.id === id);
   if (item?.url) URL.revokeObjectURL(item.url);
   items = items.filter((i) => i.id !== id);
+  dropZip();
   render();
 }
 
-function saveItem(item) {
+function saveUrl(url, name) {
   const a = document.createElement('a');
-  a.href = item.url;
-  a.download = item.name;
+  a.href = url;
+  a.download = name;
   document.body.append(a);
   a.click();
   a.remove();
 }
+const saveItem = (item) => saveUrl(item.url, item.name);
 
+// One file is saved as the PDF itself; several go into a single ZIP, which is one
+// download everywhere (phones block a burst of separate downloads).
 async function saveAll() {
   const done = unlocked();
-  const files = done.map((i) => new File([i.blob], i.name, { type: 'application/pdf' }));
-  if (done.length > 1 && isTouch && canShareFiles(files)) {
-    try {
-      await navigator.share({ files });
-      return;
-    } catch (err) {
-      if (err?.name === 'AbortError') return; // the user closed the share sheet
-    }
+  if (done.length === 1) return saveItem(done[0]);
+  if (!zipUrl) {
+    const names = uniqueNames(done.map((i) => i.name));
+    const entries = await Promise.all(done.map(async (i, n) => ({ name: names[n], bytes: new Uint8Array(await i.blob.arrayBuffer()) })));
+    zipUrl = URL.createObjectURL(makeZip(entries));
   }
-  done.forEach(saveItem);
+  saveUrl(zipUrl, ZIP_NAME);
 }
+function dropZip() { if (zipUrl) { URL.revokeObjectURL(zipUrl); zipUrl = null; } }
 
 // ---- Rendering ----
 function render() {
@@ -124,7 +126,8 @@ function render() {
     sub.textContent = isTouch ? 'Tap here to pick files' : 'or click to choose files';
   } else if (allDone) {
     title.textContent = items.length === 1 ? items[0].name : `${plural(items.length, 'PDF', 'PDFs')} unlocked`;
-    sub.textContent = autoSaved ? 'Downloaded. Opens without a password.' : 'Ready to save. Opens without a password.';
+    const saved = items.length === 1 ? 'Downloaded.' : `Downloaded as ${ZIP_NAME}.`;
+    sub.textContent = autoSaved ? `${saved} Opens without a password.` : 'Ready to save. Opens without a password.';
   } else if (items.length === 1) {
     title.textContent = items[0].file.name;
     sub.textContent = `${formatSize(items[0].file.size)}, ${pick} to add more files`;
@@ -140,7 +143,8 @@ function render() {
   else if (unlocked().length) submit.textContent = `Unlock ${plural(left, 'remaining PDF', 'remaining PDFs')}`;
   else submit.textContent = left > 1 ? `Unlock ${left} PDFs` : 'Unlock PDF';
   submit.disabled = busy;
-  $('downloadAll').textContent = items.length > 1 ? 'Download all' : (autoSaved ? 'Download again' : 'Download');
+  const what = items.length > 1 ? 'ZIP' : 'PDF';
+  $('downloadAll').textContent = autoSaved ? `Download ${what} again` : `Download ${what}`;
 
   // File list (only worth showing for more than one file, or when something needs attention)
   const showList = items.length > 1 || items.some((i) => i.status === 'failed');
@@ -241,11 +245,11 @@ form.addEventListener('submit', async (e) => {
   }
 
   busy = false;
-  const justUnlocked = todo.filter((i) => i.status === 'unlocked');
-  // Save straight to the device. Phones only allow one download without a tap,
-  // so with several files there they wait for "Download all" (the share sheet).
-  autoSaved = justUnlocked.length > 0 && (!isTouch || justUnlocked.length === 1);
-  if (autoSaved) justUnlocked.forEach(saveItem);
+  // Once the whole batch is unlocked, save it straight to the device: one PDF, or one ZIP.
+  // If some files still need a different password, wait so the ZIP holds them all.
+  dropZip();
+  autoSaved = pending().length === 0 && unlocked().length > 0;
+  if (autoSaved) await saveAll();
   render();
 
   const failed = pending();
@@ -273,6 +277,7 @@ $('downloadAll').addEventListener('click', saveAll);
 $('again').addEventListener('click', () => {
   items.forEach((i) => i.url && URL.revokeObjectURL(i.url));
   items = [];
+  dropZip();
   autoSaved = false;
   form.reset();
   pw.type = 'password';
