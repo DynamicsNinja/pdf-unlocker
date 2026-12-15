@@ -2,7 +2,7 @@
 // It only ever caches the site's own files; PDFs are never fetched, so never cached.
 // Bump VERSION whenever a file in /vendor/ or /fonts/ changes.
 
-const VERSION = 'v1';
+const VERSION = 'v2';
 const CACHE = `unlock-pdfs-${VERSION}`;
 
 const ASSETS = [
@@ -22,8 +22,8 @@ const ASSETS = [
   '/icon-512.png',
   '/vendor/qpdf.js',
   '/vendor/qpdf.wasm',
-  '/fonts/schibsted-grotesk-latin-wght-normal.woff2',
-  '/fonts/schibsted-grotesk-latin-ext-wght-normal.woff2',
+  '/fonts/sora-latin-wght-normal.woff2',
+  '/fonts/sora-latin-ext-wght-normal.woff2',
 ];
 
 self.addEventListener('install', (event) => {

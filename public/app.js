@@ -151,6 +151,7 @@ function render() {
   const allDone = items.length > 0 && pending().length === 0;
   form.classList.toggle('done-state', allDone);
   form.classList.toggle('busy', busy);
+  form.classList.toggle('has-files', items.length > 0);
   sheet.classList.toggle('stacked', items.length > 1);
   controls.hidden = allDone;
   finish.hidden = !allDone;
