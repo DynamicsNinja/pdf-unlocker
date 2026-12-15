@@ -8,19 +8,10 @@ const title = $('sheetTitle'), sub = $('sheetSub'), message = $('message');
 const submit = $('submit'), controls = $('controls'), finish = $('finish'), list = $('files');
 
 // ---- qpdf ----
-// Compile the wasm once; give each unlock a fresh qpdf instance so no state carries over.
-let wasmModulePromise = null;
-function getWasmModule() {
-  if (!wasmModulePromise) {
-    wasmModulePromise = WebAssembly.compileStreaming(fetch('vendor/qpdf.wasm'))
-      .catch((err) => { wasmModulePromise = null; throw err; });
-  }
-  return wasmModulePromise;
-}
-
+// Each unlock gets a fresh qpdf instance so no state carries over between files.
+// The instance loads vendor/qpdf.wasm itself; the server marks it cacheable, so after
+// the first load it comes from the browser cache.
 async function unlockPdf(bytes, password) {
-  const wasmModule = await getWasmModule();
-
   // This qpdf build ignores the printErr option and writes errors with console.error,
   // which it binds when an instance is created. Capture it for the life of this instance
   // so we can tell a wrong password apart from a damaged file.
@@ -30,10 +21,7 @@ async function unlockPdf(bytes, password) {
   try {
     const qpdf = await Module({
       noInitialRun: true,
-      instantiateWasm(imports, done) {
-        WebAssembly.instantiate(wasmModule, imports).then((instance) => done(instance, wasmModule));
-        return {};
-      },
+      locateFile: (file) => `vendor/${file}`,
     });
 
     qpdf.FS.writeFile('/in.pdf', bytes);
@@ -52,8 +40,8 @@ async function unlockPdf(bytes, password) {
   }
 }
 
-// Start fetching the engine as soon as the page is idle, so the first unlock is quick.
-(window.requestIdleCallback || setTimeout)(() => getWasmModule().catch(() => {}));
+// Warm the browser cache with the engine once the page is idle, so the first unlock is quick.
+(window.requestIdleCallback || setTimeout)(() => fetch('vendor/qpdf.wasm').catch(() => {}));
 
 // ---- State ----
 // Each item: { id, file, status: 'waiting' | 'working' | 'unlocked' | 'failed', note, url, name }
