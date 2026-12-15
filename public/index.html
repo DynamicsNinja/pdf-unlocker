@@ -252,12 +252,17 @@
     .top-links a { display: none; }
     .top-links .lang-switch { border: 0; padding: 0 4px; min-height: 44px; font-size: 13px; color: var(--text-2); }
     .top-links .lang-switch svg { display: none; }
-    .glow, .vault-row { display: none; }
+    .glow, .proof { display: none; }
+    /* A small vault sits beside the headline, with the same animation as on desktop */
+    .hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 14px; align-items: center; }
+    .hero h1 { grid-column: 1; grid-row: 1; }
+    .vault-row { grid-column: 2; grid-row: 1; flex: none; margin: 0; display: block; }
+    .dial { width: 112px; display: block; }
+    .intro { grid-column: 1 / -1; }
 
     .main { flex: 1 1 auto; min-height: 0; flex-direction: column; gap: 14px; padding: 4px 0 0; }
     .hero { flex: none; }
     h1 { font-size: 28px; line-height: 1.12; letter-spacing: -0.03em; }
-    h1 .muted { display: inline; }
     .intro { margin-top: 8px; font-size: 14px; line-height: 1.5; }
 
     .panel { width: 100%; flex: 0 1 auto; min-height: 0; padding: 14px; border-radius: 22px; box-shadow: inset 0 1px 0 rgba(255,255,255,.08); }
@@ -291,9 +296,15 @@
     .foot nav { justify-content: center; gap: 0 18px; font-size: 12.5px; }
     .foot nav a { display: inline-flex; align-items: center; min-height: 32px; }
   }
+  /* Narrow phones: a smaller vault so the headline keeps its two lines */
+  @media (max-width: 380px) {
+    .dial { width: 96px; }
+    h1 { font-size: 26px; }
+  }
   /* Short phone screens (small phones, or the browser's bars showing) */
   @media (max-width: 860px) and (max-height: 700px) {
     .intro, .proof-mini { display: none; }
+    .dial { width: 76px; }
   }
 
   /* ---- Motion: the vault reacts to what you do ---- */
