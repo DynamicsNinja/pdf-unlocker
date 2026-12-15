@@ -5,7 +5,7 @@
 const $ = (id) => document.getElementById(id);
 const form = $('form'), sheet = $('sheet'), fileInput = $('file'), pw = $('password');
 const title = $('sheetTitle'), sub = $('sheetSub'), message = $('message');
-const submit = $('submit'), controls = $('controls'), finish = $('finish'), list = $('files');
+const submit = $('submit'), controls = $('controls'), finish = $('finish'), list = $('files'), stopBtn = $('stop');
 const { t } = I18N;
 
 // ---- qpdf ----
@@ -77,6 +77,7 @@ let items = [];
 let nextId = 1;
 let busy = false;       // true while unlocking; the file list can't change mid-run
 let progress = null;    // { i, n } while unlocking
+let stopRequested = false;
 let autoSaved = false;  // whether the finished batch was saved without a tap
 let zipUrl = null;
 let savedZipName = null; // the name the ZIP was actually saved under
@@ -164,9 +165,6 @@ function render() {
     title.textContent = items.length === 1 ? items[0].name : t('doneTitleMany', { n: items.length });
     const saved = items.length === 1 ? t('savedOne') : t('savedZip', { zip: savedZipName || t('zipName') });
     sub.textContent = autoSaved ? `${saved} ${t('opensFree')}` : t('readyToSave');
-  } else if (items.length === 1) {
-    title.textContent = items[0].file.name;
-    sub.textContent = t('oneFileSub', { size: formatSize(items[0].file.size), touch: isTouch });
   } else {
     const total = items.reduce((s, i) => s + i.file.size, 0);
     title.textContent = t('pdfs', items.length);
@@ -184,9 +182,12 @@ function render() {
   $('downloadAll').textContent = t(zip ? (autoSaved ? 'downloadZipAgain' : 'downloadZip') : (autoSaved ? 'downloadPdfAgain' : 'downloadPdf'));
   $('reveal').textContent = t(pw.type === 'password' ? 'show' : 'hide');
 
-  // File list (only worth showing for more than one file, or when something needs attention)
-  const showList = items.length > 1 || items.some((i) => i.status === 'failed');
-  list.replaceChildren(...(showList ? items.map(renderItem) : []));
+  // File list: every chosen file, so each one can be checked and removed
+  list.replaceChildren(...items.map(renderItem));
+
+  // "Stop" while a batch of several files is running
+  stopBtn.hidden = !(busy && progress && progress.n > 1);
+  stopBtn.disabled = stopRequested;
 
   if (lastMessage) message.textContent = t(lastMessage.key, lastMessage.params);
 }
@@ -239,16 +240,26 @@ function clearMessage() {
 // ---- Events ----
 fileInput.addEventListener('change', () => { addFiles(fileInput.files); fileInput.value = ''; });
 
-['dragenter', 'dragover'].forEach((type) => sheet.addEventListener(type, (e) => {
+// Drag and drop: the whole window accepts files. Without this, a PDF dropped just outside
+// the drop zone makes the browser open it and leave the page, losing everything chosen.
+let dragDepth = 0;
+const canDrop = () => !form.classList.contains('done-state') && !busy;
+window.addEventListener('dragenter', (e) => {
+  if (!e.dataTransfer?.types?.includes('Files')) return;
   e.preventDefault();
-  if (!form.classList.contains('done-state') && !busy) sheet.classList.add('dragging');
-}));
-['dragleave', 'drop'].forEach((type) => sheet.addEventListener(type, () => sheet.classList.remove('dragging')));
-sheet.addEventListener('drop', (e) => {
-  e.preventDefault();
-  if (form.classList.contains('done-state') || !e.dataTransfer.files.length) return;
-  addFiles(e.dataTransfer.files);
+  dragDepth++;
+  if (canDrop()) sheet.classList.add('dragging');
 });
+window.addEventListener('dragover', (e) => { if (e.dataTransfer?.types?.includes('Files')) e.preventDefault(); });
+window.addEventListener('dragleave', () => { dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth) sheet.classList.remove('dragging'); });
+window.addEventListener('drop', (e) => {
+  e.preventDefault();
+  dragDepth = 0;
+  sheet.classList.remove('dragging');
+  if (canDrop() && e.dataTransfer?.files?.length) addFiles(e.dataTransfer.files);
+});
+
+stopBtn.addEventListener('click', () => { stopRequested = true; render(); });
 sheet.addEventListener('click', (e) => { if (form.classList.contains('done-state') || busy) e.preventDefault(); });
 
 $('reveal').addEventListener('click', (e) => {
@@ -266,9 +277,11 @@ form.addEventListener('submit', async (e) => {
   const todo = pending();
   const password = pw.value; // may be empty: restricted-only PDFs open without one
   busy = true;
+  stopRequested = false;
   let engineFailed = false;
 
   for (const [index, item] of todo.entries()) {
+    if (stopRequested) break; // files not reached yet stay in the list, ready for the next run
     progress = { i: index + 1, n: todo.length };
     item.status = 'working';
     render();
@@ -313,10 +326,14 @@ form.addEventListener('submit', async (e) => {
     showError('errTooBig');
   } else if (count('bad')) {
     showError(items.length === 1 ? 'errBadOne' : 'errBadMany');
-  } else {
+  } else if (!failed.length) {
     pw.value = '';
     $('downloadAll').focus();
+  } else {
+    submit.focus(); // stopped early: the rest are waiting for the next run
   }
+  stopRequested = false;
+  render();
 });
 
 $('downloadAll').addEventListener('click', saveAll);

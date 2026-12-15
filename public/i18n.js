@@ -24,6 +24,8 @@ const I18N = (() => {
       proofOpenT: 'Open source', proofOpenD: 'Read every line yourself.',
       footFree: 'Free, private, no account.',
       panelLabel: 'Unlock files',
+      navSite: 'Site', navAbout: 'About this site',
+      stop: 'Stop after this file',
       passwordLabel: 'PDF password (if it has one)',
       show: 'Show', hide: 'Hide',
       note: 'Unlocking runs in your browser. Your PDFs and passwords are never uploaded, and once the page has loaded it keeps working without an internet connection.',
@@ -79,6 +81,8 @@ const I18N = (() => {
       proofOpenT: 'Otvoreni kod', proofOpenD: 'Svaki redak možete sami pročitati.',
       footFree: 'Besplatno, privatno, bez računa.',
       panelLabel: 'Otključavanje datoteka',
+      navSite: 'Stranica', navAbout: 'O ovoj stranici',
+      stop: 'Zaustavi nakon ove datoteke',
       passwordLabel: 'Lozinka PDF-a (ako je ima)',
       show: 'Prikaži', hide: 'Sakrij',
       note: 'Otključavanje se odvija u vašem pregledniku. PDF-ovi i lozinke nikad se ne šalju, a nakon što se stranica učita radi i bez internetske veze.',
@@ -151,6 +155,8 @@ const I18N = (() => {
       el.setAttribute(attr, t(key));
     });
     document.querySelectorAll('[data-lang]').forEach((el) => { el.hidden = el.dataset.lang !== lang; });
+    // The switch is written in the other language: mark it so screen readers pronounce it right
+    document.querySelectorAll('[data-lang-switch]').forEach((el) => { el.lang = lang === 'en' ? 'hr' : 'en'; });
     // <html data-title-en="…" data-title-hr="…"> on text pages; the app page uses its string table
     const root = document.documentElement.dataset;
     const pageTitle = lang === 'hr' ? root.titleHr : root.titleEn;
